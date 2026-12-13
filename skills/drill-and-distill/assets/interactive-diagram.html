@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>交互架构图</title>
+<style>
+  :root{
+    --bg:#fbfaf7; --panel:#ffffff; --ink:#1f2328; --muted:#6b7280;
+    --line:#e4e2dc; --accent:#c2410c; --accent-soft:#fff1e7;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:28px 32px 48px;
+    background:var(--bg); color:var(--ink);
+    font:15px/1.7 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  }
+  header{max-width:1100px;margin:0 auto 20px}
+  h1{font-size:19px;margin:0 0 6px;font-weight:600;letter-spacing:.2px}
+  .hint{color:var(--muted);font-size:13px;margin:0}
+  #canvas{
+    max-width:1100px;margin:0 auto;background:var(--panel);
+    border:1px solid var(--line);border-radius:12px;
+    padding:24px;overflow:auto;
+  }
+  #canvas svg{max-width:100%;height:auto;display:block;margin:0 auto}
+  #fallback{
+    max-width:1100px;margin:0 auto;display:none;background:#fff;border:1px solid var(--line);
+    border-radius:12px;padding:20px;
+  }
+  #fallback p{margin:0 0 10px;color:var(--accent);font-size:13px}
+  #fallback pre{
+    margin:0;padding:14px;background:var(--accent-soft);border-radius:8px;
+    font:12.5px/1.6 ui-monospace,Consolas,monospace;white-space:pre-wrap;color:#7c2d12;
+  }
+  .edge.active path,
+  path.edge.active,
+  .edgePaths path.active{
+    stroke:var(--accent) !important;
+    stroke-width:2.4px !important;
+    stroke-dasharray:7 5 !important;
+    animation:flow .55s linear infinite;
+  }
+  @keyframes flow{to{stroke-dashoffset:-12}}
+  .node{transition:opacity .18s ease}
+  .node.dim,.edge-paths.dim{opacity:.28}
+  footer{max-width:1100px;margin:18px auto 0;color:var(--muted);font-size:12.5px}
+</style>
+</head>
+<body>
+<header>
+  <h1>交互架构图</h1>
+  <p class="hint">鼠标悬停节点，与之相关的连线会流动；点击节点锁定高亮，再次点击取消。</p>
+</header>
+
+<div id="canvas"></div>
+
+<div id="fallback">
+  <p>未能加载渲染引擎（可能处于离线环境）。以下为图的定义，可粘贴到任意支持 Mermaid 的编辑器中查看。</p>
+  <pre id="fallback-src"></pre>
+</div>
+
+<footer>本图仅本地查看，不支持在在线文档或邮件中打开。</footer>
+
+<!-- 图定义：把下面的 Mermaid 代码替换为本次主题的图。
+     节点 id 使用简单字母数字（A、B、K1），不使用中文或连字符，以保证悬停高亮可正确匹配。 -->
+<script type="text/plain" id="src">
+flowchart LR
+    A[任务触发] --> B[落库]
+    B --> C{调度中心派发}
+    C --> D[执行器]
+    D --> E[回调结果]
+    E -->|失败| C
+</script>
+
+<script>
+(function () {
+  var src = document.getElementById('src').textContent.trim();
+  var canvas = document.getElementById('canvas');
+  var fallback = document.getElementById('fallback');
+
+  function showFallback() {
+    canvas.style.display = 'none';
+    fallback.style.display = 'block';
+    document.getElementById('fallback-src').textContent = src;
+  }
+
+  function rawId(node) {
+    return (node.getAttribute('data-id') || node.id || '')
+      .replace(/^flowchart-/, '').replace(/-\d+$/, '');
+  }
+
+  function bindInteraction(svg) {
+    var nodes = Array.prototype.slice.call(svg.querySelectorAll('g.node'));
+    var edges = Array.prototype.slice.call(svg.querySelectorAll('path.flowchart-link, path.edge-thickness-normal'));
+    if (!nodes.length || !edges.length) return;
+
+    function edgeEnds(path) {
+      var cls = path.getAttribute('class') || '';
+      var s = /(?:^|\s)LS-([^\s]+)/.exec(cls);
+      var e = /(?:^|\s)LE-([^\s]+)/.exec(cls);
+      if (s && e) return [s[1], e[1]];
+      var m = /^L[-_](.+)[-_](.+)[-_]\d+$/.exec(path.id || '');
+      if (m) return [m[1], m[2]];
+      return null;
+    }
+
+    var links = edges.map(function (p) { return {el: p, ends: edgeEnds(p)}; });
+    var locked = null;
+
+    function clear() {
+      nodes.forEach(function (n) { n.classList.remove('dim'); });
+      edges.forEach(function (p) { p.classList.remove('active'); });
+    }
+
+    function highlight(node) {
+      var id = rawId(node);
+      clear();
+      var hit = false;
+      nodes.forEach(function (n) {
+        if (n !== node && links.every(function (l) { return !l.ends || (l.ends[0] !== id && l.ends[1] !== id); })) {
+          n.classList.add('dim');
+        }
+      });
+      links.forEach(function (l) {
+        if (l.ends && (l.ends[0] === id || l.ends[1] === id)) {
+          l.el.classList.add('active');
+          hit = true;
+        }
+      });
+      if (!hit) nodes.forEach(function (n) { n.classList.remove('dim'); });
+    }
+
+    nodes.forEach(function (node) {
+      node.style.cursor = 'pointer';
+      node.addEventListener('mouseenter', function () { if (!locked) highlight(node); });
+      node.addEventListener('mouseleave', function () { if (!locked) clear(); });
+      node.addEventListener('click', function () {
+        if (locked === node) { locked = null; clear(); }
+        else { locked = node; highlight(node); }
+      });
+    });
+  }
+
+  function render() {
+    try {
+      mermaid.initialize({
+        startOnLoad: false, theme: 'base', securityLevel: 'loose',
+        themeVariables: {
+          fontFamily: '-apple-system,"Segoe UI","PingFang SC",sans-serif',
+          primaryColor: '#ffffff', primaryBorderColor: '#b9b7b1',
+          primaryTextColor: '#1f2328', lineColor: '#9a978f',
+          tertiaryColor: '#f6f4ef'
+        },
+        flowchart: { curve: 'basis', padding: 14 }
+      });
+      mermaid.render('dd-graph', src).then(function (out) {
+        canvas.innerHTML = out.svg;
+        bindInteraction(canvas.querySelector('svg'));
+      }).catch(showFallback);
+    } catch (err) {
+      showFallback();
+    }
+  }
+
+  var tag = document.createElement('script');
+  tag.src = 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js';
+  tag.onload = render;
+  tag.onerror = showFallback;
+  document.head.appendChild(tag);
+})();
+</script>
+</body>
+</html>

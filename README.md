@@ -1,0 +1,67 @@
+# skills
+
+[![skills.sh](https://skills.sh/b/iceblyte/skills)](https://skills.sh/iceblyte/skills)
+
+Agent Skills 合集，按 [Agent Skills 规范](https://skills.sh/docs/creating-skills) 组织，可用 `npx skills` 一条命令装进 Claude Code、Codex、Cursor、WorkBuddy 等支持该规范的 agent。
+
+## 安装
+
+```bash
+# 装全部技能
+npx skills add iceblyte/skills
+
+# 只装某一个
+npx skills add iceblyte/skills --skill drill-and-distill
+
+# 装到全局（对当前用户所有项目生效）
+npx skills add iceblyte/skills --skill drill-and-distill -g
+
+# Windows 上若 symlink 受限，用 copy 方式
+npx skills add iceblyte/skills --skill drill-and-distill --copy
+```
+
+要求 Node.js ≥ 22.20。安装后技能落在 `.agents/skills/<name>/`（全局为 `~/.agents/skills/`），CLI 会为各 agent 建链接或副本。
+
+## 技能列表
+
+### drill-and-distill — 拷问式复习与知识沉淀
+
+学完一个主题以后，人最容易产生的错觉是"我懂了"。这个技能只做一件事：逼你在没有材料的情况下把东西讲出来，精确指出你讲不下去的位置，把讲通的部分沉淀成下次还能讲的东西。
+
+- **触发**：「考考我」「我学完了帮我验证一下」「帮我复习 XX」「把这次学的沉淀成文档」
+- **不用于**：讲解式教学、整理学习笔记、出题库刷题
+- **产出**：按盲区组织的可讲述文档 + 本地知识库索引
+
+工作目录结构：
+
+```
+<知识库>/
+├── INDEX.md                 # 自动生成，不手改
+└── <主题>/
+    ├── META.md              # 主题元信息，单一真相源
+    ├── sources/             # 原始材料，只读
+    ├── drill/               # 考点清单 + 每轮答题记录
+    ├── 沉淀.md              # 面向讲述的成稿
+    └── assets/              # 抽出的原图、生成的图
+```
+
+配套脚本（纯本地，无第三方依赖）：
+
+```bash
+python3 scripts/build_index.py --root <知识库根> --dry-run
+python3 scripts/extract_media.py --help
+```
+
+## 仓库结构
+
+```
+skills/<skill-name>/
+├── SKILL.md          # 必需，YAML frontmatter 含 name + description
+├── references/       # 按需加载的长文档
+├── assets/           # 模板
+└── scripts/          # 可执行脚本
+```
+
+## License
+
+MIT
