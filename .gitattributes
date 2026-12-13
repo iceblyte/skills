@@ -1,0 +1,12 @@
+# 统一换行符：仓库内一律 LF，避免 Windows 检出 CRLF 导致
+# 1) scripts/*.py 的 shebang 在 macOS/Linux 上带 \r 无法直接执行
+# 2) 各平台文件哈希/内容校验结果不一致
+* text=auto eol=lf
+
+*.py    text eol=lf
+*.md    text eol=lf
+*.html  text eol=lf
+*.json  text eol=lf
+*.png   binary
+*.jpg   binary
+*.zip   binary
