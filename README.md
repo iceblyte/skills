@@ -52,6 +52,15 @@ python3 scripts/build_index.py --root <知识库根> --dry-run
 python3 scripts/extract_media.py --help
 ```
 
+### write-dev-tutorials — 开发教程写作
+
+把真实开发证据（源码、Git 记录、设计文档、测试输出、截图）整理成读者能复现和验证的中文技术文章。先保证事实准确，再优化表达。
+
+- **触发**：「把这次开发过程整理成教程」「写一篇项目教学文章」「记录这个踩坑和修复过程」「总结一下技术经验」「转成 Obsidian 笔记」「润色这篇开发笔记」
+- **四种模式**：完整项目教程 / 单阶段开发教程 / 故障复盘 / 经验总结
+- **信息分级**：区分「已验证」「可解释」「待确认」，不把推测写成开发者当时的想法，不伪造测试结果和效果数据
+- **参考文件**：`references/tutorial-style.md`（教学风格）、`references/article-patterns.md`（结构模板 + 交付检查表）
+
 ## 仓库结构
 
 ```
